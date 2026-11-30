@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kilométrage — Voiture partagée</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1c2430;
+    --muted: #6b7684;
+    --accent: #2563eb;
+    --accent-soft: #e8effd;
+    --danger: #dc2626;
+    --border: #e3e8ef;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #fff;
+    padding: 24px 16px 20px;
+  }
+  header h1 { font-size: 1.35rem; font-weight: 700; }
+  header p { opacity: .85; font-size: .9rem; margin-top: 4px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(16,24,40,.05);
+  }
+  .card h2 { font-size: 1rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  label { display: block; font-size: .78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: .95rem;
+    background: #fbfcfe;
+    color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 60px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 18px;
+    border: none; border-radius: 9px;
+    background: var(--accent); color: #fff;
+    font-size: .95rem; font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.secondary { background: #eef1f6; color: var(--text); }
+  .btn.danger-ghost { background: none; color: var(--danger); padding: 4px 8px; font-size: .82rem; }
+  .btn.small { padding: 6px 12px; font-size: .82rem; }
+  .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .full { grid-column: 1 / -1; }
+
+  .people-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--accent-soft); color: #1e40af;
+    border-radius: 999px; padding: 6px 8px 6px 13px;
+    font-size: .87rem; font-weight: 600;
+  }
+  .chip button {
+    background: rgba(30,64,175,.15); border: none; color: #1e40af;
+    width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
+    font-size: .75rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .addperson { display: flex; gap: 8px; max-width: 340px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th {
+    text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--muted); padding: 8px 10px; border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: #f8fafc; }
+  .num { font-variant-numeric: tabular-nums; }
+  .km-badge {
+    background: var(--accent-soft); color: #1e40af;
+    border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: .85rem;
+  }
+  .empty { text-align: center; color: var(--muted); padding: 28px 10px; font-size: .92rem; }
+  .comment-cell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px;
+  }
+  .stat .name { font-weight: 700; font-size: .95rem; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .stat .km { font-size: 1.5rem; font-weight: 800; color: var(--accent); margin-top: 2px; }
+  .stat .share { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+  .stat .cost { font-size: .88rem; margin-top: 6px; font-weight: 600; }
+  .bar { height: 7px; border-radius: 999px; background: #e6ebf3; margin-top: 8px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); border-radius: 999px; }
+  .totals-row td { font-weight: 700; background: #f8fafc; }
+
+  .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #111827; color: #fff; padding: 10px 20px; border-radius: 10px;
+    font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .25s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  dialog {
+    border: none; border-radius: var(--radius); padding: 0;
+    max-width: 560px; width: calc(100% - 32px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  dialog::backdrop { background: rgba(15,23,42,.45); }
+  dialog .card { margin: 0; border: none; }
+  @media (max-width: 640px) {
+    .table-scroll { overflow-x: auto; }
+    th, td { padding: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap" style="padding:0">
+    <h1>🚗 Kilométrage — Voiture partagée</h1>
+    <p id="subtitle">Qui a pris la voiture, quand, et combien de kilomètres.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>👤 Conducteurs</h2>
+    <div class="addperson">
+      <input id="new-person" type="text" placeholder="Nom du conducteur" maxlength="40">
+      <button class="btn" onclick="addPerson()">Ajouter</button>
+    </div>
+    <div class="people-list" id="people-list"></div>
+  </div>
+
+  <div class="card">
+    <h2>➕ Nouveau trajet</h2>
+    <form id="trip-form" onsubmit="saveTrip(event)">
+      <div class="grid">
+        <div>
+          <label for="f-person">Conducteur *</label>
+          <select id="f-person" required></select>
+        </div>
+        <div>
+          <label for="f-start">Début *</label>
+          <input type="datetime-local" id="f-start" required>
+        </div>
+        <div>
+          <label for="f-end">Fin *</label>
+          <input type="datetime-local" id="f-end" required>
+        </div>
+        <div>
+          <label for="f-km-start">Kilométrage départ *</label>
+          <input type="number" id="f-km-start" min="0" step="1" required placeholder="ex. 45200">
+        </div>
+        <div>
+          <label for="f-km-end">Kilométrage arrivée *</label>
+          <input type="number" id="f-km-end" min="0" step="1" required placeholder="ex. 45380">
+        </div>
+        <div class="full">
+          <label for="f-comment">Commentaire (optionnel)</label>
+          <textarea id="f-comment" maxlength="300" placeholder="ex. Week-end à la mer, courses, etc."></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn" id="submit-btn">Enregistrer le trajet</button>
+        <button type="button" class="btn secondary" id="cancel-edit" onclick="resetForm()" hidden>Annuler</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>📊 Statistiques</h2>
+    <div class="grid" style="margin-bottom:14px">
+      <div>
+        <label for="f-price">Prix au kilomètre (€)</label>
+        <input type="number" id="f-price" min="0" step="0.01" value="0" oninput="render()">
+      </div>
+    </div>
+    <div class="stats-grid" id="stats"></div>
+  </div>
+
+  <div class="card">
+    <h2>🧾 Trajets</h2>
+    <div class="filters">
+      <div>
+        <label for="filter-person">Conducteur</label>
+        <select id="filter-person" onchange="render()"><option value="">Tous</option></select>
+      </div>
+      <div>
+        <label for="filter-from">Du</label>
+        <input type="date" id="filter-from" onchange="render()">
+      </div>
+      <div>
+        <label for="filter-to">Au</label>
+        <input type="date" id="filter-to" onchange="render()">
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn secondary small" onclick="exportCSV()">⬇️ Exporter en CSV</button>
+      <button class="btn danger-ghost" onclick="clearAll()">Tout effacer</button>
+    </div>
+    <div class="table-scroll" style="margin-top:12px">
+      <table>
+        <thead>
+          <tr>
+            <th>Conducteur</th><th>Début</th><th>Fin</th>
+            <th class="num">Km départ</th><th class="num">Km arrivée</th>
+            <th class="num">Distance</th><th>Commentaire</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="trips-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<dialog id="confirm-dialog">
+  <div class="card">
+    <h2 id="confirm-title">Confirmer</h2>
+    <p id="confirm-text" style="font-size:.92rem;color:var(--muted)"></p>
+    <div class="actions">
+      <button class="btn secondary" onclick="document.getElementById('confirm-dialog').close()">Annuler</button>
+      <button class="btn" id="confirm-ok" style="background:var(--danger)">Confirmer</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'km-voiture-partagee-v1';
+let state = { people: [], trips: [] };
+let editingId = null;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state.people = Array.isArray(parsed.people) ? parsed.people : [];
+      state.trips = Array.isArray(parsed.trips) ? parsed.trips : [];
+    }
+  } catch (e) { state = { people: [], trips: [] }; }
+}
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function askConfirm(title, text, onOk) {
+  const d = document.getElementById('confirm-dialog');
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-text').textContent = text;
+  const ok = document.getElementById('confirm-ok');
+  ok.onclick = () => { d.close(); onOk(); };
+  d.showModal();
+}
+
+const fmtDate = iso => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const fmtTime = iso => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const fmtKm = n => Number(n).toLocaleString('fr-FR');
+const fmtEur = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+
+function addPerson() {
+  const input = document.getElementById('new-person');
+  const name = input.value.trim();
+  if (!name) return;
+  if (state.people.some(p => p.toLowerCase() === name.toLowerCase())) {
+    toast('Ce conducteur existe déjà.');
+    return;
+  }
+  state.people.push(name);
+  input.value = '';
+  save();
+  render();
+}
+
+function removePerson(index) {
+  const name = state.people[index];
+  if (name === undefined) return;
+  const count = state.trips.filter(t => t.person === name).length;
+  askConfirm(
+    'Supprimer le conducteur ?',
+    count > 0
+      ? `${name} a ${count} trajet(s) enregistré(s). Ils seront également supprimés.`
+      : `Supprimer ${name} ?`,
+    () => {
+      state.people = state.people.filter((_, i) => i !== index);
+      state.trips = state.trips.filter(t => t.person !== name);
+      save();
+      render();
+      toast('Conducteur supprimé.');
+    }
+  );
+}
+
+function saveTrip(e) {
+  e.preventDefault();
+  const personIndex = document.getElementById('f-person').value;
+  const person = personIndex === '' ? null : state.people[+personIndex];
+  if (!person) { toast('Choisissez un conducteur.'); return; }
+  const start = document.getElementById('f-start').value;
+  const end = document.getElementById('f-end').value;
+  const kmStart = parseInt(document.getElementById('f-km-start').value, 10);
+  const kmEnd = parseInt(document.getElementById('f-km-end').value, 10);
+  const comment = document.getElementById('f-comment').value.trim();
+
+  if (new Date(end) < new Date(start)) { toast('La fin doit être après le début.'); return; }
+  if (kmEnd < kmStart) { toast('Le kilométrage d\'arrivée doit être ≥ au départ.'); return; }
+
+  if (editingId) {
+    const t = state.trips.find(t => t.id === editingId);
+    Object.assign(t, { person, start, end, kmStart, kmEnd, comment });
+    toast('Trajet modifié.');
+  } else {
+    state.trips.push({ id: crypto.randomUUID(), person, start, end, kmStart, kmEnd, comment });
+    toast('Trajet enregistré.');
+  }
+  save();
+  resetForm();
+  render();
+}
+
+function editTrip(id) {
+  const t = state.trips.find(t => t.id === id);
+  if (!t) return;
+  editingId = id;
+  document.getElementById('f-person').value = state.people.indexOf(t.person);
+  document.getElementById('f-start').value = t.start;
+  document.getElementById('f-end').value = t.end;
+  document.getElementById('f-km-start').value = t.kmStart;
+  document.getElementById('f-km-end').value = t.kmEnd;
+  document.getElementById('f-comment').value = t.comment || '';
+  document.getElementById('submit-btn').textContent = 'Mettre à jour';
+  document.getElementById('cancel-edit').hidden = false;
+  document.querySelector('.card:nth-of-type(2)').scrollIntoView({ behavior: 'smooth' });
+}
+
+function deleteTrip(id) {
+  askConfirm('Supprimer le trajet ?', 'Cette action est définitive.', () => {
+    state.trips = state.trips.filter(t => t.id !== id);
+    if (editingId === id) resetForm();
+    save();
+    render();
+    toast('Trajet supprimé.');
+  });
+}
+
+function clearAll() {
+  askConfirm('Tout effacer ?', 'Tous les trajets et conducteurs seront supprimés. Cette action est définitive.', () => {
+    state = { people: [], trips: [] };
+    save();
+    resetForm();
+    render();
+    toast('Données effacées.');
+  });
+}
+
+function resetForm() {
+  editingId = null;
+  document.getElementById('trip-form').reset();
+  document.getElementById('submit-btn').textContent = 'Enregistrer le trajet';
+  document.getElementById('cancel-edit').hidden = true;
+}
+
+function filteredTrips() {
+  const pIndex = document.getElementById('filter-person').value;
+  const p = pIndex === '' ? null : state.people[+pIndex] || null;
+  const from = document.getElementById('filter-from').value;
+  const to = document.getElementById('filter-to').value;
+  return state.trips
+    .filter(t => (!p || t.person === p))
+    .filter(t => (!from || t.start >= from + 'T00:00'))
+    .filter(t => (!to || t.start <= to + 'T23:59'))
+    .sort((a, b) => new Date(b.start) - new Date(a.start));
+}
+
+function render() {
+  const peopleList = document.getElementById('people-list');
+  peopleList.innerHTML = state.people.length
+    ? state.people.map((p, i) =>
+        `<span class="chip">${escapeHtml(p)}<button type="button" title="Retirer" onclick="removePerson(${i})">✕</button></span>`
+      ).join('')
+    : '<span style="color:var(--muted);font-size:.88rem">Aucun conducteur. Ajoutez-en un pour commencer.</span>';
+
+  const personSelect = document.getElementById('f-person');
+  const current = personSelect.value;
+  personSelect.innerHTML = '<option value="">— Choisir —</option>' +
+    state.people.map((p, i) => `<option value="${i}">${escapeHtml(p)}</option>`).join('');
+  if (current !== '' && state.people[+current] !== undefined) personSelect.value = current;
+
+  const filterSelect = document.getElementById('filter-person');
+  const currentFilter = filterSelect.value;
+  filterSelect.innerHTML = '<option value="">Tous</option>' +
+    state.people.map((p, i) => `<option value="${i}">${escapeHtml(p)}</option>`).join('');
+  if (currentFilter !== '' && state.people[+currentFilter] !== undefined) filterSelect.value = currentFilter;
+
+  const trips = filteredTrips();
+  const body = document.getElementById('trips-body');
+  if (!trips.length) {
+    body.innerHTML = '<tr><td colspan="8" class="empty">Aucun trajet. Enregistrez votre premier trajet ci-dessus 🚗</td></tr>';
+  } else {
+    body.innerHTML = trips.map(t => `
+      <tr>
+        <td><strong>${escapeHtml(t.person)}</strong></td>
+        <td class="num">${fmtDate(t.start)}<br><span style="color:var(--muted);font-size:.8rem">${fmtTime(t.start)}</span></td>
+        <td class="num">${fmtDate(t.end)}<br><span style="color:var(--muted);font-size:.8rem">${fmtTime(t.end)}</span></td>
+        <td class="num">${fmtKm(t.kmStart)}</td>
+        <td class="num">${fmtKm(t.kmEnd)}</td>
+        <td><span class="km-badge">+${fmtKm(t.kmEnd - t.kmStart)} km</span></td>
+        <td class="comment-cell" title="${escapeAttr(t.comment || '')}">${escapeHtml(t.comment || '—')}</td>
+        <td style="white-space:nowrap">
+          <button class="btn secondary small" onclick="editTrip('${t.id}')">Modifier</button>
+          <button class="btn danger-ghost" onclick="deleteTrip('${t.id}')">Suppr.</button>
+        </td>
+      </tr>`).join('');
+    const total = trips.reduce((s, t) => s + (t.kmEnd - t.kmStart), 0);
+    body.innerHTML += `<tr class="totals-row"><td colspan="5">Total filtré (${trips.length} trajet${trips.length > 1 ? 's' : ''})</td><td><span class="km-badge">${fmtKm(total)} km</span></td><td colspan="2"></td></tr>`;
+  }
+
+  const price = parseFloat(document.getElementById('f-price').value) || 0;
+  const perPerson = {};
+  let grandTotal = 0;
+  for (const t of state.trips) {
+    const d = t.kmEnd - t.kmStart;
+    perPerson[t.person] = (perPerson[t.person] || 0) + d;
+    grandTotal += d;
+  }
+  const stats = document.getElementById('stats');
+  if (!grandTotal) {
+    stats.innerHTML = '<div class="empty full">Les statistiques apparaîtront dès le premier trajet enregistré.</div>';
+  } else {
+    stats.innerHTML = Object.entries(perPerson)
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, km]) => {
+        const share = (km / grandTotal) * 100;
+        return `
+        <div class="stat">
+          <div class="name">${escapeHtml(name)}<span style="font-size:.75rem;color:var(--muted)">${share.toFixed(0)} %</span></div>
+          <div class="km">${fmtKm(km)} km</div>
+          <div class="bar"><div style="width:${share.toFixed(1)}%"></div></div>
+          ${price > 0 ? `<div class="cost">${fmtEur(km * price)}</div>` : ''}
+        </div>`;
+      }).join('') + `
+        <div class="stat" style="background:var(--accent-soft);border-color:#c7d7f7">
+          <div class="name">Total</div>
+          <div class="km">${fmtKm(grandTotal)} km</div>
+          <div class="share">${state.trips.length} trajet${state.trips.length > 1 ? 's' : ''} au total</div>
+          ${price > 0 ? `<div class="cost">${fmtEur(grandTotal * price)}</div>` : ''}
+        </div>`;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) {
+  return escapeHtml(s);
+}
+
+function exportCSV() {
+  const trips = filteredTrips();
+  if (!trips.length) { toast('Aucun trajet à exporter.'); return; }
+  const rows = [['Conducteur', 'Début', 'Fin', 'Km départ', 'Km arrivée', 'Distance (km)', 'Commentaire']];
+  for (const t of trips) {
+    rows.push([
+      t.person,
+      new Date(t.start).toLocaleString('fr-FR'),
+      new Date(t.end).toLocaleString('fr-FR'),
+      t.kmStart, t.kmEnd, t.kmEnd - t.kmStart,
+      t.comment || ''
+    ]);
+  }
+  const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'kilometrage-voiture.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Export CSV téléchargé.');
+}
+
+document.getElementById('new-person').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addPerson(); }
+});
+
+load();
+render();
+</script>
+</body>
+</html>
